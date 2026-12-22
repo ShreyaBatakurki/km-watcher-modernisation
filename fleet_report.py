@@ -4,12 +4,12 @@
 
 from km_wachter import wear_percent, needs_service, SERVICE_INTERVAL_KM
 from config_loader import load_settings, get_setting
-from log_util import log, flush_log
+from log_util import import_log, flush_log
 import fleet_utils
 
 
 def car_wear(car):
-    last = car["last_service_km"]                 # crashes if a car has no reading
+    last = car.get("last_service_km", 0)
     return wear_percent(car["odometer"] - last, SERVICE_INTERVAL_KM)
 
 
@@ -20,7 +20,7 @@ def fleet_summary(fleet):
         total = total + car_wear(car)
         if needs_service(car) == True:
             due = due + 1
-    average = total // len(fleet)                 # whole-number division loses the average
+    average = total / len(fleet) if fleet else 0
     return {"count": len(fleet), "due": due, "average_wear": average}
 
 
@@ -30,7 +30,7 @@ def print_report(fleet):
     s = fleet_summary(fleet)
     print("Fleet: %d cars" % s["count"])
     print("Due for service: %d" % s["due"])
-    print("Average wear: %d%%" % s["average_wear"])
+    print("Average wear: %.2f%%" % s["average_wear"])
     total_km = 0
     for car in fleet:
         total_km = total_km + car["odometer"]
